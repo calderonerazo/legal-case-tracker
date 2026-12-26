@@ -1,0 +1,1207 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Seguimiento de Casos · Demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: banda de despacho en azul marino con cifras clave, pestañas fijas, y debajo el expediente: fichas, tablero por estado, agenda y formularios. */
+:root {
+  --bg: #F5F3EC; --panel: #FFFFFF; --ink: #1A2232; --muted: #5D6472; --line: #E0DBCD; --soft: #EEEADF;
+  --navy: #1F3B4D; --navy-2: #2A5266; --gold: #2F8F83; --gold-soft: #CFE8E3; --on-navy: #F5F1E6; --on-navy-muted: #B9C3D8;
+  --st-completar: #7A4FA0; --st-pendiente: #1F5FA8; --st-activo: #2E7D4F; --st-cerrado: #8A8F99; --st-noacepto: #B3473E;
+  --ok: #2E7D4F; --warn: #B4620B; --bad: #B3261E;
+  --shadow: 0 1px 2px rgba(26,34,50,.06), 0 8px 24px -12px rgba(26,34,50,.18);
+  --f-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --r: 10px; --ease: cubic-bezier(.2,.8,.2,1);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10141C; --panel: #181E2B; --ink: #E8EAF0; --muted: #A0A7B5; --line: #2B3346; --soft: #212839;
+  --navy: #10202B; --navy-2: #1B3442; --gold: #6CC3B7; --gold-soft: #1E3A36; --on-navy: #F1ECDD; --on-navy-muted: #9EAAC4;
+  --st-completar: #B993DC; --st-pendiente: #7FB0EC; --st-activo: #6CC593; --st-cerrado: #8D93A0; --st-noacepto: #F0928A;
+  --ok: #6CC593; --warn: #F0A55A; --bad: #F28B82;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 28px -14px rgba(0,0,0,.6);
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #10141C; --panel: #181E2B; --ink: #E8EAF0; --muted: #A0A7B5; --line: #2B3346; --soft: #212839;
+  --navy: #10202B; --navy-2: #1B3442; --gold: #6CC3B7; --gold-soft: #1E3A36; --on-navy: #F1ECDD; --on-navy-muted: #9EAAC4;
+  --st-completar: #B993DC; --st-pendiente: #7FB0EC; --st-activo: #6CC593; --st-cerrado: #8D93A0; --st-noacepto: #F0928A;
+  --ok: #6CC593; --warn: #F0A55A; --bad: #F28B82;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 28px -14px rgba(0,0,0,.6);
+  color-scheme: dark; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.in { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* Banda superior */
+.band { background: radial-gradient(120% 140% at 100% 0%, var(--navy-2) 0%, var(--navy) 55%); color: var(--on-navy); border-bottom: 3px solid var(--gold); }
+.band .in { padding-block: 22px 22px; display: flex; flex-direction: column; gap: 18px; }
+.band-top { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+.brand { font-family: var(--f-display); font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 10px; }
+.brand::before { content: ""; width: 26px; height: 1px; background: var(--gold); }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(28px, 4.6vw, 42px); line-height: 1.05; margin: 4px 0 0; letter-spacing: -.01em; text-wrap: balance; }
+h1 em { font-style: italic; color: var(--gold-soft); }
+:root[data-theme="dark"] h1 em { color: var(--gold); }
+.top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sync { font-family: var(--f-mono); font-size: 12px; color: var(--on-navy-muted); display: inline-flex; align-items: center; gap: 6px; }
+.sync .led { width: 7px; height: 7px; border-radius: 50%; background: var(--on-navy-muted); }
+.sync.live .led { background: #6CC593; box-shadow: 0 0 0 0 rgba(108,197,147,.6); }
+.btn-band { font: inherit; font-size: 13px; color: var(--on-navy); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.btn-band:hover { background: rgba(255,255,255,.16); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 1px; background: rgba(255,255,255,.12); border-radius: var(--r); overflow: hidden; }
+.kpi { background: rgba(10,18,36,.35); padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kpi .k { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--on-navy-muted); }
+.kpi .v { font-family: var(--f-display); font-size: clamp(26px, 3.4vw, 34px); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kpi .s { font-size: 12px; color: var(--on-navy-muted); }
+.kpi.warn .v { color: #F6B66B; }
+.pipe { display: flex; flex-direction: column; gap: 8px; }
+.pipe-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,.1); gap: 2px; }
+.pipe-seg { height: 100%; width: 0; transition: width .9s var(--ease); }
+.pipe-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--on-navy-muted); }
+.pipe-legend span, .pipe-legend button { display: inline-flex; align-items: center; gap: 6px; }
+.pipe-legend button { font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 999px; padding: 2px 8px; margin: -2px -8px; cursor: pointer; }
+.pipe-legend button:hover { border-color: rgba(255,255,255,.3); color: var(--on-navy); }
+.pipe-seg { cursor: pointer; }
+.kpi.go { cursor: pointer; transition: background .2s; }
+.kpi.go:hover { background: rgba(10,18,36,.55); }
+.kpi.go .s::after { content: " →"; }
+.tile .go-hint { font-size: 11px; color: var(--muted); opacity: 0; transition: opacity .2s; }
+.tile:hover .go-hint, .tile:focus-visible .go-hint { opacity: 1; }
+@keyframes flash { 0% { box-shadow: 0 0 0 0 var(--gold); } 30% { box-shadow: 0 0 0 4px var(--gold); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.flash { animation: flash 1.4s var(--ease) 2; }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 2px solid var(--gold); } }
+.pipe-legend b { color: var(--on-navy); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* Pestañas */
+.tabs-wrap { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; background: var(--bg); border-bottom: 1px solid var(--line); }
+.tabs { display: flex; gap: 2px; overflow-x: auto; position: relative; scrollbar-width: none; }
+.tab { font: inherit; font-weight: 500; background: none; border: 0; color: var(--muted); padding: 13px 16px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+.tab[aria-selected="true"] { color: var(--ink); }
+.tab .badge { font-size: 11px; font-weight: 600; min-width: 18px; padding: 1px 6px; border-radius: 999px; background: var(--warn); color: var(--panel); text-align: center; }
+.tab .badge[hidden] { display: none; }
+.ink-bar { position: absolute; bottom: 0; height: 3px; background: var(--gold); border-radius: 3px 3px 0 0; transition: transform .35s var(--ease), width .35s var(--ease); left: 0; width: 0; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+main.in { padding-block: 22px 56px; display: block; }
+.view { display: flex; flex-direction: column; gap: 20px; }
+.lbl { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.take { margin: 0; color: var(--muted); max-width: 80ch; }
+.take b { color: var(--ink); font-weight: 600; }
+
+/* Estado tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr)); gap: 10px; }
+.tile { font: inherit; text-align: left; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; position: relative; overflow: hidden; transition: transform .2s var(--ease), border-color .2s, box-shadow .2s; }
+.tile::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--c, var(--line)); transform: scaleX(.25); transform-origin: left; transition: transform .3s var(--ease); }
+.tile:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.tile:hover::after, .tile[aria-pressed="true"]::after { transform: scaleX(1); }
+.tile[aria-pressed="true"] { border-color: var(--c, var(--ink)); }
+.tile .t { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
+.tile .n { font-family: var(--f-display); font-size: 30px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.tile .d { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; display: inline-block; background: var(--c, var(--muted)); }
+
+/* Toolbar */
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+input, select, textarea { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+textarea { resize: vertical; min-height: 90px; width: 100%; box-sizing: border-box; }
+.toolbar input[type=search] { flex: 1 1 220px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.seg button { font: inherit; font-size: 13px; background: none; border: 0; padding: 7px 12px; cursor: pointer; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--navy); color: var(--on-navy); }
+.count { font-size: 13px; color: var(--muted); }
+.btn { font: inherit; font-weight: 500; border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--navy); background: var(--navy); color: var(--on-navy); transition: transform .15s var(--ease), box-shadow .15s; }
+:root[data-theme="dark"] .btn { background: var(--gold); border-color: var(--gold); color: #10141C; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn { background: var(--gold); border-color: var(--gold); color: #10141C; } }
+.btn:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+.btn.ghost { background: none; color: var(--ink); border-color: var(--line); }
+.btn.small { padding: 4px 10px; font-size: 13px; }
+.btn.danger { background: none; border-color: var(--bad); color: var(--bad); }
+.btn:disabled { opacity: .5; cursor: default; transform: none; box-shadow: none; }
+.chipbtn { font: inherit; font-size: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.chipbtn:hover { border-color: var(--gold); }
+
+/* Layout panel */
+.panel-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 20px; align-items: start; }
+@media (max-width: 980px) { .panel-grid { grid-template-columns: minmax(0, 1fr); } }
+.side { display: flex; flex-direction: column; gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; min-width: 0; }
+.card h2 { font-family: var(--f-display); font-size: 18px; font-weight: 600; margin: 0 0 12px; }
+.bars { display: flex; flex-direction: column; gap: 9px; }
+.bar { display: grid; grid-template-columns: minmax(80px, 140px) 1fr 24px; gap: 8px; align-items: center; font-size: 13px; }
+.track { height: 8px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+.fill { height: 100%; width: 0; border-radius: 999px; background: var(--navy-2); transition: width .8s var(--ease); }
+.bar .v { text-align: right; font-variant-numeric: tabular-nums; }
+.feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.feed li { display: grid; grid-template-columns: 10px 1fr; gap: 10px; font-size: 13px; }
+.feed .rail { position: relative; }
+.feed .rail::before { content: ""; position: absolute; left: 4px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+.feed .when { font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+.feed .who { font-weight: 500; }
+.feed .txt { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.feed button { all: unset; cursor: pointer; display: block; }
+.feed button:hover .who { text-decoration: underline; }
+
+/* Fichas */
+.cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; }
+.case { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 9px; min-width: 0; position: relative; transition: box-shadow .2s, transform .2s var(--ease); }
+.case:hover { box-shadow: var(--shadow); }
+.case::before { content: ""; position: absolute; left: -1px; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--c); }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cid { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.prio { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.prio.Alta { color: var(--bad); } .prio.Media { color: var(--gold); } .prio.Baja { color: var(--muted); }
+.estado-sel { font-size: 12px; padding: 3px 8px; border-radius: 999px; border-color: var(--c); color: var(--ink); max-width: 100%; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; border: 1px solid var(--c); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.client { font-family: var(--f-display); font-size: 20px; font-weight: 600; margin: 0; line-height: 1.2; overflow-wrap: anywhere; }
+.service { margin: 0; font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12px; background: var(--soft); border-radius: 4px; padding: 2px 8px; }
+.chip.out { background: none; border: 1px solid var(--line); }
+.chip.money { background: var(--gold-soft); color: var(--ink); font-variant-numeric: tabular-nums; }
+.summary { margin: 0; font-size: 14px; color: var(--muted); }
+.age { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.age-track { flex: 1; height: 4px; border-radius: 4px; background: var(--soft); overflow: hidden; }
+.age-fill { height: 100%; border-radius: 4px; }
+.age.hot { color: var(--warn); font-weight: 500; }
+.last { background: var(--bg); border-radius: 8px; padding: 9px 11px; font-size: 14px; }
+.last .when { font-family: var(--f-mono); font-size: 11px; color: var(--gold); letter-spacing: .02em; }
+.next { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
+.next .ico { flex: none; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.next.due .ico, .next.due .d { color: var(--bad); }
+.next .d { font-family: var(--f-mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.intern { font-size: 13px; color: var(--warn); border-left: 2px solid var(--warn); padding-left: 8px; }
+details.more { font-size: 13px; }
+details.more summary { cursor: pointer; color: var(--muted); list-style: none; }
+details.more summary::-webkit-details-marker { display: none; }
+details.more summary::before { content: "＋ "; }
+details.more[open] summary::before { content: "－ "; }
+details.more dl { margin: 8px 0 0; display: grid; gap: 6px; }
+details.more dt { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+details.more dd { margin: 0; overflow-wrap: anywhere; }
+.hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hist li { border-left: 2px solid var(--gold); padding: 1px 0 1px 10px; }
+.hist .when { font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--line); margin-top: auto; }
+.empty { padding: 28px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--r); }
+
+/* Tablero */
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+.col { background: var(--soft); border-radius: var(--r); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.col-h { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; font-weight: 600; padding: 2px 4px 6px; border-bottom: 2px solid var(--c); }
+.col-h .sum { font-weight: 400; color: var(--muted); font-family: var(--f-mono); font-size: 11px; }
+.mini { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font: inherit; text-align: left; color: inherit; transition: transform .15s var(--ease), box-shadow .15s; }
+.mini:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.mini .client { font-size: 15px; }
+.mini .m { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.mini .hot { color: var(--warn); font-weight: 500; }
+
+/* Agenda */
+.agenda { display: flex; flex-direction: column; gap: 18px; }
+.ag-group h3 { font-family: var(--f-display); font-size: 18px; font-weight: 600; margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
+.ag-group h3 .n { font-family: var(--f-mono); font-size: 12px; font-weight: 400; color: var(--muted); }
+.ag-group.overdue h3 { color: var(--bad); }
+.ag-item { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+@media (max-width: 640px) { .ag-item { grid-template-columns: minmax(0, 1fr); } }
+.ag-item + .ag-item { margin-top: 8px; }
+.ag-date { font-family: var(--f-mono); font-size: 12px; color: var(--muted); display: flex; flex-direction: column; }
+.ag-date b { font-family: var(--f-display); font-size: 20px; font-weight: 600; color: var(--ink); line-height: 1.1; }
+.ag-item.overdue .ag-date b { color: var(--bad); }
+.ag-main { min-width: 0; }
+.ag-main .who { font-weight: 600; overflow-wrap: anywhere; }
+.ag-main .what { font-size: 14px; color: var(--muted); }
+.ag-act { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.gcal { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; justify-content: space-between; }
+.gcal-id { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.gcal-ico { width: 38px; height: 38px; border-radius: 9px; background: var(--soft); border: 1px solid var(--line); display: grid; place-items: center; font-family: var(--f-display); font-weight: 600; color: var(--navy); flex: none; position: relative; overflow: hidden; }
+.gcal-ico::before { content: ""; position: absolute; inset: 0 0 auto; height: 9px; background: var(--gold); }
+.gcal-ico span { margin-top: 7px; font-size: 15px; }
+.gcal-t { font-weight: 600; }
+.gcal-s { font-size: 13px; color: var(--muted); }
+.gcal-s.err { color: var(--bad); }
+.gcal-s.ok { color: var(--ok); }
+.gcal-ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px; }
+.gcal-ctl label { display: inline-flex; align-items: center; gap: 6px; }
+.gcal-ctl input[type=time] { padding: 5px 8px; }
+.cal-chip { font-size: 12px; display: inline-flex; align-items: center; gap: 5px; color: var(--ok); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+.cal-chip:hover { border-color: var(--ok); }
+.cal-chip.stale { color: var(--warn); }
+.spin { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--gold); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Formularios */
+.form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .form-grid { grid-template-columns: minmax(0, 1fr); } }
+form.f { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; display: grid; gap: 14px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 14px; }
+.fld { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.fld label { font-size: 13px; font-weight: 500; }
+.fld .hint { font-size: 12px; color: var(--muted); }
+.quick { display: flex; gap: 6px; flex-wrap: wrap; }
+.fbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.msg { font-size: 13px; }
+.msg.ok { color: var(--ok); } .msg.err { color: var(--bad); }
+.confirm { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--bad); }
+.notice { background: var(--soft); border-radius: var(--r); padding: 12px 14px; font-size: 14px; }
+.kpi .v-wrap { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.delta { font-family: var(--f-mono); font-size: 12px; padding: 1px 8px; border-radius: 999px; opacity: 0; transform: translateY(4px); transition: opacity .3s, transform .3s var(--ease); }
+.delta.up { background: rgba(108,197,147,.22); color: #9BE0B8; }
+.delta.down { background: rgba(242,139,130,.22); color: #F6B1AA; }
+.delta.show { opacity: 1; transform: none; }
+.chip.nomoney { background: none; border: 1px dashed var(--warn); color: var(--warn); }
+.motivo { font-size: 13px; color: var(--st-noacepto); border-left: 2px solid var(--st-noacepto); padding-left: 8px; }
+.arch-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.arch-item { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+@media (max-width: 640px) { .arch-item { grid-template-columns: minmax(0, 1fr); } }
+.arch-item + .arch-item { margin-top: 8px; }
+.arch-item .who { font-family: var(--f-display); font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.arch-item .meta { font-size: 13px; color: var(--muted); }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s var(--ease); z-index: 20; max-width: calc(100% - 32px); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(108,197,147,.55); } 70% { box-shadow: 0 0 0 7px rgba(108,197,147,0); } 100% { box-shadow: 0 0 0 0 rgba(108,197,147,0); } }
+  @keyframes warnpulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+  .anim > * { animation: rise .5s var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
+  .view.enter { animation: rise .35s var(--ease) both; }
+  .sync.live .led { animation: pulse 2.4s infinite; }
+  .age.hot .dot, .mini .hot::before { animation: warnpulse 1.8s infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .pipe-seg, .fill, .ink-bar { transition: none; } }
+</style>
+
+<header class="band">
+  <div class="in">
+    <div class="band-top">
+      <div>
+        <div class="brand">Despacho Modelo · demostración</div>
+        <h1>Seguimiento de <em>casos</em></h1>
+      </div>
+      <div class="top-right">
+        <span class="sync" id="sync"><span class="led"></span><span id="sync-t">Conectando…</span></span>
+        <button class="btn-band" id="export" type="button" hidden>Exportar CSV</button>
+      </div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><span class="k">Casos abiertos</span><span class="v" id="k-abiertos">—</span><span class="s" id="k-abiertos-s">&nbsp;</span></div>
+      <div class="kpi"><span class="k">Honorarios en juego</span><span class="v-wrap"><span class="v" id="k-valor">—</span><span class="delta" id="k-valor-d"></span></span><span class="s" id="k-valor-s">Por completar y pendientes de respuesta</span></div>
+      <div class="kpi warn go" id="kpi-venc" role="button" tabindex="0" title="Ver en la Agenda"><span class="k">Seguimientos vencidos</span><span class="v" id="k-venc">—</span><span class="s">Fecha de seguimiento ya pasó</span></div>
+      <div class="kpi go" id="kpi-semana" role="button" tabindex="0" title="Ver en la Agenda"><span class="k">Esta semana</span><span class="v" id="k-semana">—</span><span class="s">Seguimientos en los próximos 7 días</span></div>
+    </div>
+    <div class="pipe">
+      <div class="pipe-bar" id="pipe" aria-hidden="true"></div>
+      <div class="pipe-legend" id="pipe-legend"></div>
+    </div>
+  </div>
+</header>
+
+<div class="tabs-wrap">
+  <div class="in">
+    <nav class="tabs" role="tablist" aria-label="Secciones" id="tabs">
+      <button class="tab" role="tab" id="tab-panel" aria-controls="v-panel">Panel</button>
+      <button class="tab" role="tab" id="tab-agenda" aria-controls="v-agenda">Agenda <span class="badge" id="badge-agenda" hidden></span></button>
+      <button class="tab" role="tab" id="tab-gestion" aria-controls="v-gestion">Registrar gestión</button>
+      <button class="tab" role="tab" id="tab-caso" aria-controls="v-caso">Nuevo / editar caso</button>
+      <button class="tab" role="tab" id="tab-archivo" aria-controls="v-archivo">Archivo <span class="badge" id="badge-archivo" hidden style="background:var(--st-cerrado);"></span></button>
+      <span class="ink-bar" id="ink"></span>
+    </nav>
+  </div>
+</div>
+
+<main class="in">
+  <div id="notice" class="notice" hidden style="margin-bottom:16px;"></div>
+
+  <!-- PANEL -->
+  <section id="v-panel" class="view" role="tabpanel" aria-labelledby="tab-panel">
+    <p class="take" id="take">Cargando la cartera…</p>
+    <div class="tiles" id="tiles"></div>
+    <div class="panel-grid">
+      <div style="display:flex;flex-direction:column;gap:14px;min-width:0;">
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="Vista">
+            <button type="button" id="vw-cards" aria-pressed="true">Fichas</button>
+            <button type="button" id="vw-board" aria-pressed="false">Tablero</button>
+          </div>
+          <select id="f-origen" aria-label="Origen"><option value="">Todos los orígenes</option><option>Extranjero</option><option>Salvadoreño</option><option>Por confirmar</option></select>
+          <select id="f-tipo" aria-label="Tipo de caso"><option value="">Todos los tipos</option></select>
+          <select id="f-prio" aria-label="Prioridad"><option value="">Toda prioridad</option><option>Alta</option><option>Media</option><option>Baja</option></select>
+          <select id="f-orden" aria-label="Ordenar"><option value="seg">Ordenar: próximo seguimiento</option><option value="gestion">Ordenar: última gestión</option><option value="monto">Ordenar: honorarios</option><option value="dias">Ordenar: días sin movimiento</option></select>
+          <input id="f-q" type="search" placeholder="Buscar cliente, servicio o N.º" aria-label="Buscar">
+          <button class="chipbtn" id="f-clear" type="button" hidden>Quitar filtros ×</button>
+          <span class="count" id="f-count"></span>
+        </div>
+        <div id="list"></div>
+      </div>
+      <aside class="side">
+        <div class="card"><h2>Actividad reciente</h2><ul class="feed" id="feed"></ul></div>
+        <div class="card"><h2>Origen del cliente</h2><div class="bars" id="b-origen"></div></div>
+        <div class="card"><h2>Tipo de caso</h2><div class="bars" id="b-tipo"></div></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- AGENDA -->
+  <section id="v-agenda" class="view" role="tabpanel" aria-labelledby="tab-agenda" hidden>
+    <p class="take">Lo que toca hacer y cuándo, según la fecha de próximo seguimiento de cada caso abierto. Reprograme con un toque o registre la gestión.</p>
+    <div class="gcal" id="gcal">
+      <div class="gcal-id"><div class="gcal-ico" aria-hidden="true"><span id="gcal-day">—</span></div>
+        <div><div class="gcal-t">Google Calendar</div><div class="gcal-s" id="gcal-s">Comprobando conexión…</div></div></div>
+      <div class="gcal-ctl">
+        <label><input type="checkbox" id="gcal-auto"> Sincronizar automáticamente</label>
+        <label>Hora del recordatorio <input type="time" id="gcal-hora" value="09:00" step="900"></label>
+        <button class="btn small" type="button" id="gcal-sync">Sincronizar agenda</button>
+      </div>
+    </div>
+    <div class="agenda" id="agenda"></div>
+  </section>
+
+  <!-- REGISTRAR GESTIÓN -->
+  <section id="v-gestion" class="view" role="tabpanel" aria-labelledby="tab-gestion" hidden>
+    <p class="take">Anote lo que hizo. Pasa a ser la última gestión, queda en el historial, actualiza el estado y agenda el próximo seguimiento.</p>
+    <div class="form-grid">
+      <form class="f" id="g-form" novalidate>
+        <div class="fld"><label for="g-caso">Caso</label><select id="g-caso"></select></div>
+        <div class="grid2">
+          <div class="fld"><label for="g-fecha">Fecha de la gestión</label><input id="g-fecha" type="date"></div>
+          <div class="fld"><label for="g-estado">Estado después de la gestión</label><select id="g-estado"></select></div>
+        </div>
+        <div class="fld"><label for="g-texto">Gestión realizada</label>
+          <div class="quick" id="g-plantillas"></div>
+          <textarea id="g-texto" placeholder="Ej.: Llamé a la clienta; pidió una semana para decidir y que le reenvíe la propuesta por WhatsApp."></textarea>
+        </div>
+        <div class="fld" id="g-motivo-wrap" hidden><label for="g-motivo">Motivo por el que no aceptó</label><input id="g-motivo" type="text" placeholder="Precio, eligió otro abogado, ya no necesita el servicio…"></div>
+        <div class="fld"><label for="g-sig">Siguiente paso</label><input id="g-sig" type="text" placeholder="Ej.: Volver a llamar para confirmar"></div>
+        <div class="fld"><label for="g-prox">Próximo seguimiento</label>
+          <div class="fbar"><input id="g-prox" type="date"><div class="quick" id="g-prox-quick"></div></div>
+        </div>
+        <div class="fbar"><button class="btn" type="submit" id="g-save">Guardar gestión</button><span class="msg" id="g-msg" role="status"></span></div>
+      </form>
+      <div class="card"><h2>Historial del caso</h2><ul class="hist" id="g-hist"></ul></div>
+    </div>
+  </section>
+
+  <!-- ARCHIVO -->
+  <section id="v-archivo" class="view" role="tabpanel" aria-labelledby="tab-archivo" hidden>
+    <div class="arch-head">
+      <p class="take">Casos archivados: no cuentan en el panel, la agenda ni los honorarios en juego. Puede restaurarlos a su estado anterior o eliminarlos definitivamente.</p>
+      <input id="a-q" type="search" placeholder="Buscar en el archivo" aria-label="Buscar en el archivo" style="flex:0 1 260px;">
+    </div>
+    <div id="archivo"></div>
+  </section>
+
+  <!-- NUEVO / EDITAR -->
+  <section id="v-caso" class="view" role="tabpanel" aria-labelledby="tab-caso" hidden>
+    <div class="fbar">
+      <label for="c-pick" style="font-size:13px;font-weight:500;">Caso</label>
+      <select id="c-pick" style="flex:1 1 260px;max-width:560px;"></select>
+    </div>
+    <form class="f" id="c-form" novalidate style="max-width:900px;">
+      <div class="grid2">
+        <div class="fld"><label for="c-id">N.º de propuesta</label><input id="c-id" type="text" placeholder="PROP-015-26"><span class="hint">No se puede cambiar después de crear el caso.</span></div>
+        <div class="fld"><label for="c-fecha">Fecha de la propuesta</label><input id="c-fecha" type="date"></div>
+        <div class="fld"><label for="c-prio">Prioridad</label><select id="c-prio"><option>Alta</option><option selected>Media</option><option>Baja</option></select></div>
+      </div>
+      <div class="fld"><label for="c-cliente">Cliente</label><input id="c-cliente" type="text"></div>
+      <div class="grid2">
+        <div class="fld"><label for="c-tipo">Tipo de caso</label><input id="c-tipo" type="text" list="tipos" placeholder="Familia, Corporativo…"><datalist id="tipos"></datalist></div>
+        <div class="fld"><label for="c-estado">Estado</label><select id="c-estado"></select></div>
+        <div class="fld"><label for="c-origen">Origen</label><select id="c-origen"><option>Salvadoreño</option><option>Extranjero</option><option>Por confirmar</option></select></div>
+      </div>
+      <div class="grid2">
+        <div class="fld"><label for="c-nac">Nacionalidad o residencia</label><input id="c-nac" type="text"></div>
+        <div class="fld"><label for="c-monto">Honorarios base (US$)</label><input id="c-monto" type="number" min="0" step="50" inputmode="decimal"><span class="hint">Suma en «Honorarios en juego» mientras el caso esté por completar o pendiente de respuesta. Déjelo en blanco solo si aún no lo ha fijado.</span></div>
+        <div class="fld"><label for="c-prox">Próximo seguimiento</label><input id="c-prox" type="date"></div>
+      </div>
+      <div class="fld"><label for="c-servicio">Servicio</label><input id="c-servicio" type="text"></div>
+      <div class="fld"><label for="c-resumen">Resumen del caso</label><textarea id="c-resumen"></textarea></div>
+      <div class="fld"><label for="c-hon">Detalle de honorarios propuestos</label><input id="c-hon" type="text"></div>
+      <div class="fld"><label for="c-sig">Siguiente paso</label><input id="c-sig" type="text"></div>
+      <div class="fld" id="c-motivo-wrap"><label for="c-motivo">Motivo por el que no aceptó</label><input id="c-motivo" type="text" placeholder="Precio, eligió otro abogado, ya no necesita el servicio…"></div>
+      <div class="fld"><label for="c-int">Pendiente interno</label><textarea id="c-int" style="min-height:60px;" placeholder="Lo que falta de su parte (déjelo vacío si no hay)"></textarea></div>
+      <div class="fbar">
+        <button class="btn" type="submit" id="c-save">Guardar caso</button>
+        <button class="btn danger" type="button" id="c-del" hidden>Eliminar caso</button>
+        <span class="confirm" id="c-confirm" hidden>¿Eliminar este caso y su historial? <button class="btn danger small" type="button" id="c-del-yes">Sí, eliminar</button><button class="btn ghost small" type="button" id="c-del-no">Cancelar</button></span>
+        <span class="msg" id="c-msg" role="status"></span>
+      </div>
+    </form>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+
+  /* ===== MODO DEMOSTRACIÓN =====
+     true: casos ficticios en memoria, sin conectores; se reinicia al recargar.
+     false: usa la base de datos del artifact y Google Calendar desde claude.ai. */
+  const MODO_DEMO = true;
+  const claude = (MODO_DEMO || !(window.claude && typeof window.claude.use === 'function')) ? demoClaude() : window.claude;
+  function demoClaude() {
+    const hoy = new Date(); const d = (n) => { const x = new Date(hoy); x.setDate(x.getDate() + n); return new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+    const H = (dias, texto, estado) => ({ fecha: d(dias), texto, estado, ts: Date.now() + dias });
+    const base = [
+      { id: 'PROP-001-26', fecha: d(-40), cliente: 'Ana Ficticia', tipo: 'Corporativo', estado: 'Caso activo', origen: 'Extranjero', nacionalidad: 'Canadá', servicio: 'Constitución de sociedad y registros de operación', resumen: 'Empresa de software que abre filial en El Salvador.', honorarios: 'US$1,800 en 3 cuotas por etapa', siguiente_paso: 'Presentar la escritura en el Registro de Comercio', pendiente_interno: '', prioridad: 'Alta', proxima_fecha: d(3), monto: 1800, fecha_gestion: d(-2), ultima_gestion: 'Escritura otorgada; se preparan los formularios del Registro.', historial: [H(-40, 'Propuesta enviada.', 'Pendiente de respuesta'), H(-33, 'Cliente aceptó.', 'Caso activo'), H(-2, 'Escritura otorgada; se preparan los formularios del Registro.', 'Caso activo')] },
+      { id: 'PROP-002-26', fecha: d(-21), cliente: 'Carlos Ejemplo', tipo: 'Familia', estado: 'Pendiente de respuesta', origen: 'Extranjero', nacionalidad: 'Estados Unidos', servicio: 'Divorcio con cónyuge en el exterior', resumen: 'Cliente reside en EE. UU.; comparecería por apoderado.', honorarios: 'US$1,200 en 3 × US$400', siguiente_paso: 'Llamar para resolver dudas sobre el poder consular', pendiente_interno: '', prioridad: 'Media', proxima_fecha: d(-4), monto: 1200, fecha_gestion: d(-18), ultima_gestion: 'Correo de seguimiento enviado.', historial: [H(-21, 'Propuesta enviada.', 'Pendiente de respuesta'), H(-18, 'Correo de seguimiento enviado.', 'Pendiente de respuesta')] },
+      { id: 'PROP-003-26', fecha: d(-6), cliente: 'Inversiones Demo, S.A. de C.V.', tipo: 'Corporativo', estado: 'Por completar', origen: 'Salvadoreño', nacionalidad: 'El Salvador', servicio: 'Diagnóstico de permisos de un restaurante', resumen: 'Restaurante con venta de bebidas y 12 empleados.', honorarios: 'Por definir', siguiente_paso: 'Cerrar el precio y enviar la propuesta', pendiente_interno: 'Confirmar si el local tiene música en vivo', prioridad: 'Alta', proxima_fecha: d(1), monto: 650, fecha_gestion: d(-6), ultima_gestion: 'Primera reunión; falta un dato para cotizar.', historial: [H(-6, 'Primera reunión; falta un dato para cotizar.', 'Por completar')] },
+      { id: 'PROP-004-26', fecha: d(-12), cliente: 'Luis Muestra', tipo: 'Migratorio', estado: 'Pendiente de respuesta', origen: 'Extranjero', nacionalidad: 'España', servicio: 'Residencia temporal como comerciante', resumen: 'Quiere operar un negocio propio en San Salvador.', honorarios: 'US$900', siguiente_paso: 'Mensaje de WhatsApp para confirmar interés', pendiente_interno: '', prioridad: 'Media', proxima_fecha: d(5), monto: 900, fecha_gestion: d(-12), ultima_gestion: 'Propuesta enviada.', historial: [H(-12, 'Propuesta enviada.', 'Pendiente de respuesta')] },
+      { id: 'PROP-005-26', fecha: d(-30), cliente: 'María Prueba', tipo: 'Laboral', estado: 'Caso activo', origen: 'Salvadoreño', nacionalidad: 'El Salvador', servicio: 'Reclamo de prestaciones', resumen: 'Despido sin pago de indemnización.', honorarios: 'US$600 + 10 % de lo recuperado', siguiente_paso: 'Preparar la audiencia conciliatoria', pendiente_interno: 'Pedir constancias de salario', prioridad: 'Alta', proxima_fecha: d(0), monto: 600, fecha_gestion: d(-1), ultima_gestion: 'Reunión con la clienta.', historial: [H(-30, 'Propuesta enviada.', 'Pendiente de respuesta'), H(-27, 'Cliente aceptó.', 'Caso activo'), H(-1, 'Reunión con la clienta.', 'Caso activo')] },
+      { id: 'PROP-006-26', fecha: d(-45), cliente: 'Jorge Inventado', tipo: 'Civil', estado: 'No aceptó', origen: 'Salvadoreño', nacionalidad: 'El Salvador', servicio: 'Promesa de venta de inmueble', resumen: 'Compra de terreno en Santa Tecla.', honorarios: 'US$450', siguiente_paso: '', pendiente_interno: '', prioridad: 'Baja', proxima_fecha: '', monto: 450, motivo: 'Precio', fecha_gestion: d(-35), ultima_gestion: 'Cliente no aceptó.', historial: [H(-45, 'Propuesta enviada.', 'Pendiente de respuesta'), H(-35, 'Cliente no aceptó.', 'No aceptó')] },
+      { id: 'PROP-007-26', fecha: d(-9), cliente: 'Sofía Ficticia', tipo: 'Familia', estado: 'Pendiente de respuesta', origen: 'Por confirmar', nacionalidad: '', servicio: 'Ejecución de sentencia de alimentos', resumen: 'Cuotas atrasadas de seis meses.', honorarios: 'US$500', siguiente_paso: 'Reenviar la propuesta', pendiente_interno: '', prioridad: 'Media', proxima_fecha: d(-1), monto: 500, fecha_gestion: d(-9), ultima_gestion: 'Propuesta enviada.', historial: [H(-9, 'Propuesta enviada.', 'Pendiente de respuesta')] },
+      { id: 'PROP-008-26', fecha: d(-70), cliente: 'Pedro Demostración', tipo: 'Corporativo', estado: 'Archivado', estado_previo: 'Caso activo', origen: 'Salvadoreño', nacionalidad: 'El Salvador', servicio: 'Contrato de servicios profesionales', resumen: 'Revisión y firma de contrato con proveedor.', honorarios: 'US$300', siguiente_paso: '', pendiente_interno: '', prioridad: 'Baja', proxima_fecha: '', monto: 300, fecha_archivo: d(-20), fecha_gestion: d(-20), ultima_gestion: 'Caso archivado.', historial: [H(-70, 'Propuesta enviada.', 'Pendiente de respuesta'), H(-66, 'Cliente aceptó.', 'Caso activo'), H(-20, 'Caso archivado.', 'Archivado')] },
+    ];
+    const store = new Map(base.map((c) => [c.id, JSON.parse(JSON.stringify(c))]));
+    const subs = [];
+    const emit = () => { const snap = { docs: [...store.entries()].map(([id, v]) => ({ id, data: () => { const x = Object.assign({}, v); delete x.id; return x; } })) }; subs.forEach((f) => f(snap)); };
+    const db = { collection: () => ({
+      doc: (id) => ({
+        update: async (p) => { store.set(id, Object.assign({}, store.get(id), p)); emit(); },
+        set: async (v) => { store.set(id, Object.assign({ id }, v)); emit(); },
+        delete: async () => { store.delete(id); emit(); },
+      }),
+      onSnapshot: (cb) => { subs.push(cb); setTimeout(emit, 0); return () => {}; },
+    }) };
+    return { use: async (k) => (k === 'db' ? db : null) };
+  }
+  const ESTADOS = [
+    { k: 'Por completar', d: 'Falta un dato o decisión interna antes de enviar', c: 'var(--st-completar)' },
+    { k: 'Pendiente de respuesta', d: 'Propuesta enviada, esperando al cliente', c: 'var(--st-pendiente)' },
+    { k: 'Caso activo', d: 'Contratado, expediente abierto', c: 'var(--st-activo)' },
+    { k: 'No aceptó', d: 'El cliente declinó la propuesta', c: 'var(--st-noacepto)' },
+    { k: 'Archivado', d: 'Fuera de la cartera activa', c: 'var(--st-cerrado)' },
+  ];
+  const VIS = ESTADOS.filter((e) => e.k !== 'Archivado');
+  const ABIERTO = (c) => ['Por completar', 'Pendiente de respuesta', 'Caso activo'].includes(c.estado);
+  const EN_JUEGO = (c) => c.estado === 'Por completar' || c.estado === 'Pendiente de respuesta';
+  const CIERRA = (e) => e === 'No aceptó' || e === 'Archivado';
+  const DIAS_ALERTA = 14;
+  const PLANTILLAS = ['Llamada al cliente', 'Mensaje de WhatsApp', 'Correo de seguimiento', 'Reunión', 'Propuesta reenviada', 'Cliente aceptó', 'Cliente no aceptó'];
+  const colorOf = (e) => (ESTADOS.find((x) => x.k === e) || {}).c || 'var(--st-cerrado)';
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = () => iso(new Date());
+  const addDays = (s, n) => { const d = new Date((s || today()) + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+  const D = (s) => new Date(s + 'T12:00:00');
+  const fmt = (s) => { if (!s) return '—'; const d = D(s); return isNaN(d) ? s : d.toLocaleDateString('es-SV', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  const fmtShort = (s) => { const d = D(s); return isNaN(d) ? s : d.toLocaleDateString('es-SV', { day: 'numeric', month: 'short' }); };
+  const daysBetween = (a, b) => Math.round((D(b) - D(a)) / 86400000);
+  const sinMov = (c) => c.fecha_gestion ? Math.max(0, daysBetween(c.fecha_gestion, today())) : null;
+  const vencido = (c) => ABIERTO(c) && c.proxima_fecha && c.proxima_fecha < today();
+  const money = (n) => 'US$' + Math.round(n).toLocaleString('en-US');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let db = null, canWrite = true, dl = null;
+  let mcp = null, calState = 'checking', calBusy = new Set();
+  let casos = [], todos = [], archivados = [];
+  let firstPaint = true;
+  const F = { estado: '', alerta: false, origen: '', tipo: '', prio: '', q: '', orden: 'seg', vista: 'cards' };
+
+  // ---------- Toast ----------
+  let tt;
+  function toast(t) { const n = $('toast'); n.textContent = t; n.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => n.classList.remove('show'), 2600); }
+
+  // ---------- Count-up ----------
+  const shown = {};
+  function countTo(id, val, f = (x) => String(Math.round(x))) {
+    const node = $(id); const from = shown[id] ?? 0; shown[id] = val;
+    if (reduce || from === val) { node.textContent = f(val); return; }
+    const t0 = performance.now(), dur = 700;
+    const step = (t) => { const p = Math.min(1, (t - t0) / dur); const e = 1 - Math.pow(1 - p, 3); node.textContent = f(from + (val - from) * e); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+
+  // ---------- Tabs ----------
+  const TABS = ['panel', 'agenda', 'gestion', 'caso', 'archivo'];
+  let current = null;
+  function moveInk() { const t = $('tab-' + current); const ink = $('ink'); if (!t) return; ink.style.width = t.offsetWidth + 'px'; ink.style.transform = `translateX(${t.offsetLeft}px)`; }
+  function show(name) {
+    if (!TABS.includes(name) || $('tab-' + name).hidden) name = 'panel';
+    TABS.forEach((t) => { $('tab-' + t).setAttribute('aria-selected', String(t === name)); $('tab-' + t).tabIndex = t === name ? 0 : -1; const v = $('v-' + t); v.hidden = t !== name; });
+    const v = $('v-' + name); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter');
+    if (current !== name && name === 'panel') animateList = true;
+    current = name; moveInk();
+    try { localStorage.setItem('lb-tab', name); } catch (e) {}
+    if (name === 'panel') renderList();
+    if (name === 'agenda') renderAgenda(true);
+    if (name === 'archivo') renderArchivo(true);
+  }
+  TABS.forEach((t) => $('tab-' + t).addEventListener('click', () => show(t)));
+  $('tabs').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const vis = TABS.filter((t) => !$('tab-' + t).hidden); let i = vis.indexOf(current);
+    i = (i + (e.key === 'ArrowRight' ? 1 : -1) + vis.length) % vis.length; show(vis[i]); $('tab-' + vis[i]).focus();
+  });
+  addEventListener('resize', moveInk);
+
+  [$('g-estado'), $('c-estado')].forEach((s) => s.replaceChildren(...ESTADOS.map((e) => new Option(e.k))));
+  $('g-plantillas').replaceChildren(...PLANTILLAS.map((p) => { const b = el('button', 'chipbtn', p); b.type = 'button'; b.addEventListener('click', () => { const t = $('g-texto'); t.value = t.value ? t.value.replace(/\s*$/, '') + ' ' + p + '. ' : p + ': '; t.focus(); if (p === 'Cliente aceptó') $('g-estado').value = 'Caso activo'; if (p === 'Cliente no aceptó') { $('g-estado').value = 'No aceptó'; $('g-prox').value = ''; } syncMotivo(); }); return b; }));
+  $('g-prox-quick').replaceChildren(...[['+2 días', 2], ['+1 semana', 7], ['+2 semanas', 14], ['+1 mes', 30]].map(([t, n]) => { const b = el('button', 'chipbtn', t); b.type = 'button'; b.addEventListener('click', () => { $('g-prox').value = addDays($('g-fecha').value || today(), n); }); return b; }));
+
+  // ---------- Header ----------
+  let lastValor = null, deltaT, dataReady = false;
+  function renderHeader() {
+    const abiertos = casos.filter(ABIERTO);
+    countTo('k-abiertos', abiertos.length);
+    $('k-abiertos-s').textContent = `${casos.filter((c) => c.estado === 'Caso activo').length} activos · ${casos.filter((c) => c.estado === 'Pendiente de respuesta').length} esperando respuesta`;
+    const sum = (arr) => arr.reduce((a, c) => a + (Number(c.monto) || 0), 0);
+    const enJuego = sum(casos.filter(EN_JUEGO));
+    if (!dataReady) lastValor = null;
+    if (lastValor != null && lastValor !== enJuego) {
+      const d = $('k-valor-d'); const diff = enJuego - lastValor;
+      d.textContent = (diff > 0 ? '+' : '−') + money(Math.abs(diff)); d.className = 'delta show ' + (diff > 0 ? 'up' : 'down');
+      clearTimeout(deltaT); deltaT = setTimeout(() => d.classList.remove('show'), 4000);
+    }
+    lastValor = enJuego;
+    countTo('k-valor', enJuego, money);
+    const sinMonto = casos.filter((c) => EN_JUEGO(c) && !(Number(c.monto) > 0)).length;
+    $('k-valor-s').textContent = `Contratado ${money(sum(casos.filter((c) => c.estado === 'Caso activo')))} · No aceptado ${money(sum(casos.filter((c) => c.estado === 'No aceptó')))}` + (sinMonto ? ` · ${sinMonto} sin monto` : '');
+    const ba = $('badge-archivo'); ba.hidden = !archivados.length; ba.textContent = String(archivados.length);
+    const venc = casos.filter(vencido).length;
+    countTo('k-venc', venc);
+    const t = today(), w = addDays(t, 7);
+    countTo('k-semana', casos.filter((c) => ABIERTO(c) && c.proxima_fecha && c.proxima_fecha >= t && c.proxima_fecha <= w).length);
+    const b = $('badge-agenda'); b.hidden = !venc; b.textContent = String(venc);
+    requestAnimationFrame(moveInk);
+
+    const total = casos.length || 1;
+    const pipe = $('pipe');
+    if (pipe.children.length !== VIS.length) pipe.replaceChildren(...VIS.map(() => el('div', 'pipe-seg')));
+    VIS.forEach((e, i) => { const s = pipe.children[i]; s.onclick = () => irAEstado(e.k); s.style.background = e.c; requestAnimationFrame(() => { s.style.width = (casos.filter((c) => c.estado === e.k).length / total * 100) + '%'; }); });
+    $('pipe-legend').replaceChildren(...VIS.map((e) => { const s = el('button'); s.type = 'button'; s.title = 'Ir a los casos: ' + e.k; s.addEventListener('click', () => irAEstado(e.k)); const d = el('span', 'dot'); d.style.setProperty('--c', e.c); const n = casos.filter((c) => c.estado === e.k); s.append(d, e.k + ' ', el('b', null, String(n.length))); const m = n.reduce((a, c) => a + (Number(c.monto) || 0), 0); if (m) s.append(' · ' + money(m)); return s; }));
+  }
+
+  // ---------- Panel ----------
+  function renderTiles() {
+    const n = (k) => casos.filter((c) => c.estado === k).length;
+    const alertas = casos.filter((c) => c.estado === 'Pendiente de respuesta' && sinMov(c) >= DIAS_ALERTA).length;
+    const take = $('take'); take.replaceChildren();
+    if (!casos.length) take.textContent = 'Todavía no hay casos. Agregue el primero en la pestaña Nuevo / editar caso.';
+    else {
+      const b = (t) => el('b', null, t);
+      const venc = casos.filter(vencido).length;
+      take.append(b(String(n('Pendiente de respuesta'))), ' propuestas esperan respuesta; ', b(String(alertas)), ` llevan ${DIAS_ALERTA} días o más sin movimiento. `, venc ? b(`${venc} seguimientos están vencidos`) : 'No hay seguimientos vencidos', venc ? ': revíselos en la Agenda.' : '.');
+    }
+    const tiles = VIS.map((e) => {
+      const t = el('button', 'tile'); t.type = 'button'; t.style.setProperty('--c', e.c);
+      t.setAttribute('aria-pressed', String(F.estado === e.k));
+      const h = el('span', 't'); const d = el('span', 'dot'); h.append(d, e.k);
+      t.append(h, el('span', 'n', String(n(e.k))), el('span', 'd', e.d));
+      t.append(el('span', 'go-hint', 'Ir a los casos →'));
+      t.addEventListener('click', () => { if (F.estado === e.k) { F.estado = ''; animateList = true; renderTiles(); renderList(); } else irAEstado(e.k); });
+      return t;
+    });
+    const a = el('button', 'tile'); a.type = 'button'; a.style.setProperty('--c', 'var(--warn)');
+    a.setAttribute('aria-pressed', String(F.alerta));
+    const ah = el('span', 't'); ah.append(el('span', 'dot'), 'Sin movimiento');
+    a.append(ah, el('span', 'n', String(alertas)), el('span', 'd', `Esperando respuesta hace ${DIAS_ALERTA} días o más`));
+    a.append(el('span', 'go-hint', 'Ir a los casos →'));
+    a.addEventListener('click', () => { if (F.alerta) { F.alerta = false; animateList = true; renderTiles(); renderList(); } else irAEstado(null, true); });
+    $('tiles').replaceChildren(...tiles, a);
+    if (firstPaint) { $('tiles').classList.add('anim'); [...$('tiles').children].forEach((c, i) => c.style.setProperty('--i', i)); }
+    else $('tiles').classList.remove('anim');
+  }
+
+  function bars(box, data, colors) {
+    const max = Math.max(1, ...data.map((d) => d[1]));
+    box.replaceChildren(...data.map(([k, v]) => {
+      const r = el('div', 'bar'); const tr = el('div', 'track'); const f = el('div', 'fill');
+      f.style.background = colors[k] || (k === 'Por confirmar' ? 'var(--st-cerrado)' : 'var(--navy-2)');
+      tr.append(f); r.append(el('span', null, k), tr, el('span', 'v', String(v)));
+      requestAnimationFrame(() => requestAnimationFrame(() => { f.style.width = (v / max * 100) + '%'; }));
+      return r;
+    }));
+  }
+
+  function renderSide() {
+    bars($('b-origen'), ['Extranjero', 'Salvadoreño', 'Por confirmar'].map((k) => [k, casos.filter((c) => c.origen === k).length]), { 'Extranjero': 'var(--navy-2)', 'Salvadoreño': 'var(--gold)' });
+    const tipos = Array.from(new Set(casos.map((c) => c.tipo).filter(Boolean))).sort();
+    bars($('b-tipo'), tipos.map((k) => [k, casos.filter((c) => c.tipo === k).length]).sort((x, y) => y[1] - x[1]), {});
+    const ft = $('f-tipo'); ft.replaceChildren(new Option('Todos los tipos', ''), ...tipos.map((t) => new Option(t))); ft.value = tipos.includes(F.tipo) ? F.tipo : '';
+    $('tipos').replaceChildren(...tipos.map((t) => new Option(t)));
+    const ev = [];
+    casos.forEach((c) => (Array.isArray(c.historial) ? c.historial : []).forEach((h) => ev.push({ c, h })));
+    ev.sort((a, b) => (b.h.fecha || '').localeCompare(a.h.fecha || '') || (b.h.ts || 0) - (a.h.ts || 0));
+    $('feed').replaceChildren(...(ev.length ? ev.slice(0, 7).map(({ c, h }) => {
+      const li = el('li'); const btn = el('button'); btn.type = 'button';
+      btn.append(el('div', 'when', fmt(h.fecha)), el('div', 'who', c.cliente || c.id), el('div', 'txt', h.texto || ''));
+      btn.addEventListener('click', () => openGestion(c.id));
+      li.append(el('span', 'rail'), btn); return li;
+    }) : [el('li', null, 'Sin actividad todavía.')]));
+  }
+
+  let animateList = true;
+  function filtered() {
+    const q = F.q.trim().toLowerCase();
+    const rows = casos
+      .filter((c) => !F.estado || c.estado === F.estado)
+      .filter((c) => !F.alerta || (c.estado === 'Pendiente de respuesta' && sinMov(c) >= DIAS_ALERTA))
+      .filter((c) => !F.origen || c.origen === F.origen)
+      .filter((c) => !F.tipo || c.tipo === F.tipo)
+      .filter((c) => !F.prio || (c.prioridad || 'Media') === F.prio)
+      .filter((c) => !q || [c.id, c.cliente, c.servicio, c.resumen, c.nacionalidad, c.tipo].join(' ').toLowerCase().includes(q));
+    const by = {
+      seg: (a, b) => (ABIERTO(b) - ABIERTO(a)) || (a.proxima_fecha || '9999').localeCompare(b.proxima_fecha || '9999'),
+      gestion: (a, b) => (b.fecha_gestion || '').localeCompare(a.fecha_gestion || ''),
+      monto: (a, b) => (Number(b.monto) || 0) - (Number(a.monto) || 0),
+      dias: (a, b) => (sinMov(b) ?? -1) - (sinMov(a) ?? -1),
+    }[F.orden];
+    return rows.sort(by);
+  }
+
+  function renderList() {
+    if (current !== 'panel') return;
+    const rows = filtered();
+    const active = F.estado || F.alerta || F.origen || F.tipo || F.prio || F.q;
+    $('f-clear').hidden = !active;
+    $('f-count').textContent = active ? `${rows.length} de ${casos.length} casos` : `${casos.length} casos`;
+    const box = $('list');
+    let content;
+    if (!rows.length) content = el('div', 'empty', casos.length ? 'Ningún caso coincide con estos filtros.' : 'Sin casos todavía.');
+    else if (F.vista === 'board') {
+      content = el('div', 'board');
+      VIS.forEach((e) => {
+        const items = rows.filter((c) => c.estado === e.k);
+        const col = el('div', 'col'); col.style.setProperty('--c', e.c);
+        const h = el('div', 'col-h'); const ht = el('span'); const d = el('span', 'dot'); d.style.marginRight = '6px'; ht.append(d, `${e.k} · ${items.length}`);
+        const m = items.reduce((a, c) => a + (Number(c.monto) || 0), 0);
+        h.append(ht, el('span', 'sum', m ? money(m) : ''));
+        col.append(h);
+        const wrap = el('div', animateList ? 'anim' : ''); wrap.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+        items.forEach((c, i) => {
+          const b = el('button', 'mini'); b.type = 'button'; b.style.setProperty('--i', i);
+          const mm = el('div', 'm');
+          mm.append(el('span', 'cid', c.id));
+          const dm = sinMov(c);
+          if (vencido(c)) mm.append(el('span', 'hot', 'Seguimiento vencido'));
+          else if (c.proxima_fecha && ABIERTO(c)) mm.append(el('span', null, 'Seguir ' + fmtShort(c.proxima_fecha)));
+          else if (dm != null) mm.append(el('span', null, `${dm} d sin mov.`));
+          b.append(mm, el('div', 'client', c.cliente || 'Sin nombre'), el('div', 'm', c.servicio || ''));
+          if (c.monto) b.append(el('div', 'm', money(c.monto)));
+          b.addEventListener('click', () => { F.vista = 'cards'; F.q = c.id; $('f-q').value = c.id; syncView(); animateList = true; renderList(); });
+          wrap.append(b);
+        });
+        if (!items.length) wrap.append(el('div', 'count', 'Sin casos'));
+        col.append(wrap); content.append(col);
+      });
+    } else {
+      content = el('div', 'cases' + (animateList ? ' anim' : ''));
+      rows.forEach((c, i) => { const n = card(c); n.style.setProperty('--i', Math.min(i, 12)); content.append(n); });
+    }
+    box.replaceChildren(content);
+    animateList = false;
+  }
+
+  function card(c) {
+    const a = el('article', 'case'); a.style.setProperty('--c', colorOf(c.estado));
+    const top = el('div', 'row');
+    const left = el('span', 'cid', `${c.id} · ${fmt(c.fecha)}`);
+    const right = el('span'); right.style.cssText = 'display:inline-flex;gap:8px;align-items:center;';
+    right.append(el('span', 'prio ' + (c.prioridad || 'Media'), c.prioridad || 'Media'));
+    if (canWrite && db) {
+      const s = el('select', 'estado-sel'); s.setAttribute('aria-label', 'Cambiar estado de ' + c.id); s.style.setProperty('--c', colorOf(c.estado));
+      s.replaceChildren(...ESTADOS.map((e) => new Option(e.k))); s.value = c.estado;
+      s.addEventListener('change', () => quickEstado(c, s.value));
+      right.append(s);
+    } else { const p = el('span', 'pill'); p.style.setProperty('--c', colorOf(c.estado)); p.append(el('span', 'dot'), c.estado || '—'); right.append(p); }
+    top.append(left, right);
+
+    const chips = el('div', 'chips');
+    if (c.tipo) chips.append(el('span', 'chip', c.tipo));
+    chips.append(el('span', 'chip out', c.origen || 'Por confirmar'));
+    if (c.nacionalidad && c.nacionalidad !== 'Por confirmar') chips.append(el('span', 'chip out', c.nacionalidad));
+    if (Number(c.monto) > 0) chips.append(el('span', 'chip money', money(c.monto)));
+    else if (EN_JUEGO(c)) chips.append(el('span', 'chip nomoney', 'Sin honorarios fijados'));
+
+    const dm = sinMov(c);
+    const age = el('div', 'age' + (c.estado === 'Pendiente de respuesta' && dm >= DIAS_ALERTA ? ' hot' : ''));
+    if (dm != null && ABIERTO(c)) {
+      const tr = el('div', 'age-track'); const f = el('div', 'age-fill');
+      const p = Math.min(1, dm / 45); f.style.width = (p * 100) + '%';
+      f.style.background = dm >= DIAS_ALERTA ? 'var(--warn)' : dm >= 7 ? 'var(--gold)' : 'var(--ok)';
+      tr.append(f); const d = el('span', 'dot'); d.style.setProperty('--c', f.style.background);
+      age.append(d, el('span', null, dm === 0 ? 'Gestionado hoy' : `${dm} ${dm === 1 ? 'día' : 'días'} sin movimiento`), tr);
+    }
+
+    const last = el('div', 'last');
+    last.append(el('div', 'when', 'Última gestión · ' + fmt(c.fecha_gestion)), el('div', null, c.ultima_gestion || 'Sin gestiones registradas.'));
+
+    const nodes = [top, el('h3', 'client', c.cliente || 'Sin nombre'), el('p', 'service', c.servicio || ''), chips];
+    if (c.resumen) nodes.push(el('p', 'summary', c.resumen));
+    if (age.childNodes.length) nodes.push(age);
+    nodes.push(last);
+    if (c.siguiente_paso || c.proxima_fecha) {
+      const nx = el('div', 'next' + (vencido(c) ? ' due' : ''));
+      nx.append(el('span', 'ico', vencido(c) ? 'Vencido' : 'Sigue'), el('span', null, c.siguiente_paso || 'Seguimiento'));
+      if (c.proxima_fecha) nx.append(el('span', 'd', fmtShort(c.proxima_fecha)));
+      nodes.push(nx);
+    }
+    if (c.estado === 'No aceptó') nodes.push(el('div', 'motivo', 'Motivo: ' + (c.motivo || 'sin indicar')));
+    if (c.pendiente_interno && ABIERTO(c)) nodes.push(el('div', 'intern', 'Pendiente interno: ' + c.pendiente_interno));
+    const det = el('details', 'more'); det.append(el('summary', null, 'Honorarios e historial'));
+    const dl_ = el('dl');
+    if (c.honorarios) { dl_.append(el('dt', null, 'Honorarios propuestos'), el('dd', null, c.honorarios)); }
+    const h = Array.isArray(c.historial) ? c.historial.slice().sort((x, y) => (y.fecha || '').localeCompare(x.fecha || '')) : [];
+    dl_.append(el('dt', null, `Historial (${h.length})`));
+    const ul = el('ul', 'hist'); h.slice(0, 6).forEach((x) => { const li = el('li'); li.append(el('div', 'when', `${fmt(x.fecha)} · ${x.estado || ''}`), el('div', null, x.texto || '')); ul.append(li); });
+    const dd = el('dd'); dd.append(ul); dl_.append(dd); det.append(dl_); nodes.push(det);
+    if (canWrite && db) {
+      const act = el('div', 'actions');
+      const g = el('button', 'btn small', 'Registrar gestión'); g.type = 'button'; g.addEventListener('click', () => openGestion(c.id));
+      const e = el('button', 'btn ghost small', 'Editar'); e.type = 'button'; e.addEventListener('click', () => { $('c-pick').value = c.id; fillCaso(); show('caso'); });
+      const ar = el('button', 'btn ghost small', 'Archivar'); ar.type = 'button'; ar.addEventListener('click', () => archivar(c));
+      act.append(g, e, ar); nodes.push(act);
+    }
+    a.append(...nodes);
+    return a;
+  }
+
+  async function quickEstado(c, estado) {
+    if (estado === c.estado) return;
+    const fecha = today();
+    const historial = (Array.isArray(c.historial) ? c.historial.slice() : []).concat([{ fecha, texto: `Estado cambiado a «${estado}».`, estado, ts: Date.now() }]).slice(-80);
+    const patch = { estado, historial, fecha_gestion: fecha, ultima_gestion: `Estado cambiado a «${estado}».` };
+    if (CIERRA(estado)) patch.proxima_fecha = '';
+    if (estado === 'Archivado') { patch.estado_previo = c.estado; patch.fecha_archivo = fecha; }
+    try { await db.collection('casos').doc(c.id).update(patch); toast(`${c.id}: ${estado}`); autoSync({ ...c, ...patch }); }
+    catch (e) { toast(errText(e)); renderList(); }
+  }
+
+  const syncView = () => { $('vw-cards').setAttribute('aria-pressed', String(F.vista === 'cards')); $('vw-board').setAttribute('aria-pressed', String(F.vista === 'board')); try { localStorage.setItem('lb-vista', F.vista); } catch (e) {} };
+  try { const v = localStorage.getItem('lb-vista'); if (v === 'board' || v === 'cards') F.vista = v; } catch (e) {}
+  syncView();
+  $('vw-cards').addEventListener('click', () => { F.vista = 'cards'; syncView(); animateList = true; renderList(); });
+  $('vw-board').addEventListener('click', () => { F.vista = 'board'; syncView(); animateList = true; renderList(); });
+  $('f-origen').addEventListener('change', (e) => { F.origen = e.target.value; animateList = true; renderList(); });
+  $('f-tipo').addEventListener('change', (e) => { F.tipo = e.target.value; animateList = true; renderList(); });
+  $('f-prio').addEventListener('change', (e) => { F.prio = e.target.value; animateList = true; renderList(); });
+  $('f-orden').addEventListener('change', (e) => { F.orden = e.target.value; animateList = true; renderList(); });
+  $('f-q').addEventListener('input', (e) => { F.q = e.target.value; renderList(); });
+  $('f-clear').addEventListener('click', () => { Object.assign(F, { estado: '', alerta: false, origen: '', tipo: '', prio: '', q: '' }); ['f-q', 'f-origen', 'f-tipo', 'f-prio'].forEach((i) => { $(i).value = ''; }); animateList = true; renderTiles(); renderList(); });
+
+  // ---------- Acceso directo ----------
+  function irAEstado(k, alerta) {
+    Object.assign(F, { estado: k || '', alerta: !!alerta, origen: '', tipo: '', prio: '', q: '' });
+    ['f-q', 'f-origen', 'f-tipo', 'f-prio'].forEach((i) => { $(i).value = ''; });
+    animateList = true;
+    if (current !== 'panel') show('panel'); else renderList();
+    renderTiles();
+    requestAnimationFrame(() => {
+      const cards = [...$('list').querySelectorAll('.case, .mini')];
+      const target = cards.length === 1 ? cards[0] : $('list');
+      const off = $('tabs').getBoundingClientRect().height + 16;
+      const y = target.getBoundingClientRect().top + window.scrollY - off;
+      window.scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
+      cards.forEach((c) => { c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); });
+      setTimeout(() => cards.forEach((c) => c.classList.remove('flash')), 3000);
+      const n = cards.length;
+      toast(n ? `${n} ${n === 1 ? 'caso' : 'casos'}: ${alerta ? 'sin movimiento' : k}` : `No hay casos: ${alerta ? 'sin movimiento' : k}`);
+    });
+  }
+  const irAgenda = () => show('agenda');
+  ['kpi-venc', 'kpi-semana'].forEach((id) => { $(id).addEventListener('click', irAgenda); $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); irAgenda(); } }); });
+
+  // ---------- Agenda ----------
+  function renderAgenda(anim) {
+    const t = today(), w = addDays(t, 7);
+    const open = casos.filter(ABIERTO);
+    const groups = [
+      { k: 'Vencidos', cls: 'overdue', f: (c) => c.proxima_fecha && c.proxima_fecha < t },
+      { k: 'Hoy', f: (c) => c.proxima_fecha === t },
+      { k: 'Próximos 7 días', f: (c) => c.proxima_fecha > t && c.proxima_fecha <= w },
+      { k: 'Más adelante', f: (c) => c.proxima_fecha > w },
+      { k: 'Sin fecha de seguimiento', f: (c) => !c.proxima_fecha },
+    ];
+    const box = $('agenda');
+    const out = groups.map((g) => {
+      const items = open.filter(g.f).sort((a, b) => (a.proxima_fecha || '').localeCompare(b.proxima_fecha || ''));
+      if (!items.length) return null;
+      const sec = el('div', 'ag-group ' + (g.cls || ''));
+      const h = el('h3', null, g.k); h.append(el('span', 'n', String(items.length))); sec.append(h);
+      const wrap = el('div', anim ? 'anim' : '');
+      items.forEach((c, i) => {
+        const it = el('div', 'ag-item' + (g.cls ? ' ' + g.cls : '')); it.style.setProperty('--i', i);
+        const dt = el('div', 'ag-date');
+        if (c.proxima_fecha) { const d = D(c.proxima_fecha); dt.append(el('b', null, String(d.getDate())), el('span', null, d.toLocaleDateString('es-SV', { month: 'short', weekday: 'short' }))); const diff = daysBetween(t, c.proxima_fecha); if (diff < 0) dt.append(el('span', null, `hace ${-diff} d`)); }
+        else dt.append(el('b', null, '—'), el('span', null, 'sin fecha'));
+        const m = el('div', 'ag-main');
+        m.append(el('div', 'who', `${c.cliente || 'Sin nombre'}`), el('div', 'what', c.siguiente_paso || 'Definir siguiente paso'), el('div', 'cid', `${c.id} · ${c.estado}${c.monto ? ' · ' + money(c.monto) : ''}`));
+        const ac = el('div', 'ag-act');
+        if (canWrite && db) {
+          [['+2 d', 2], ['+1 sem', 7]].forEach(([lab, n]) => { const b = el('button', 'chipbtn', lab); b.type = 'button'; b.title = 'Reprogramar'; b.addEventListener('click', () => reprogramar(c, addDays(t > (c.proxima_fecha || '') ? t : c.proxima_fecha, n))); ac.append(b); });
+          const g2 = el('button', 'btn small', 'Gestionar'); g2.type = 'button'; g2.addEventListener('click', () => openGestion(c.id)); ac.append(g2);
+        }
+        if (c.proxima_fecha) ac.prepend(calControl(c));
+        it.append(dt, m, ac); wrap.append(it);
+      });
+      sec.append(wrap); return sec;
+    }).filter(Boolean);
+    box.replaceChildren(...(out.length ? out : [el('div', 'empty', 'No hay casos abiertos.')]));
+  }
+  async function reprogramar(c, fecha) {
+    try { await db.collection('casos').doc(c.id).update({ proxima_fecha: fecha }); toast(`${c.cliente || c.id}: seguimiento el ${fmt(fecha)}`); autoSync({ ...c, proxima_fecha: fecha }); }
+    catch (e) { toast(errText(e)); }
+  }
+
+  // ---------- Selectores ----------
+  function caseOptions(sel, withNew) {
+    const keep = sel.value;
+    const opts = todos.slice().sort((x, y) => (y.fecha || '').localeCompare(x.fecha || '')).map((c) => new Option(`${c.id} · ${c.cliente || 'Sin nombre'}`, c.id));
+    sel.replaceChildren(...(withNew ? [new Option('+ Nuevo caso', '__new')] : []), ...opts);
+    if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
+  }
+  const byId = (id) => todos.find((c) => c.id === id);
+
+  // ---------- Registrar gestión ----------
+  function openGestion(id) { $('g-caso').value = id; $('g-texto').value = ''; fillGestion(); show('gestion'); $('g-texto').focus(); }
+  function fillGestion() {
+    const c = byId($('g-caso').value);
+    $('g-fecha').value = today();
+    $('g-estado').value = c ? (c.estado || 'Pendiente de respuesta') : 'Pendiente de respuesta';
+    $('g-sig').value = c ? (c.siguiente_paso || '') : '';
+    $('g-prox').value = addDays(today(), 7);
+    $('g-msg').textContent = ''; $('g-motivo').value = c ? (c.motivo || '') : ''; syncMotivo();
+    renderHist(c);
+  }
+  function renderHist(c) {
+    const h = (c && Array.isArray(c.historial)) ? c.historial.slice().sort((x, y) => (y.fecha || '').localeCompare(x.fecha || '') || (y.ts || 0) - (x.ts || 0)) : [];
+    $('g-hist').replaceChildren(...(h.length ? h.map((x) => { const li = el('li'); li.append(el('div', 'when', `${fmt(x.fecha)} · ${x.estado || ''}`), el('div', null, x.texto || '')); return li; }) : [el('li', null, 'Sin gestiones registradas.')]));
+  }
+  $('g-caso').addEventListener('change', fillGestion);
+  $('g-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const msg = $('g-msg'); msg.className = 'msg';
+    const c = byId($('g-caso').value);
+    const texto = $('g-texto').value.trim();
+    const fecha = $('g-fecha').value;
+    if (!c) { msg.className = 'msg err'; msg.textContent = 'Elija un caso.'; return; }
+    if (!texto) { msg.className = 'msg err'; msg.textContent = 'Escriba qué gestión realizó.'; $('g-texto').focus(); return; }
+    if (!fecha) { msg.className = 'msg err'; msg.textContent = 'Indique la fecha de la gestión.'; return; }
+    const estado = $('g-estado').value;
+    const historial = (Array.isArray(c.historial) ? c.historial.slice() : []).concat([{ fecha, texto, estado, ts: Date.now() }]).slice(-80);
+    const latest = historial.reduce((m, x) => (x.fecha > m.fecha || (x.fecha === m.fecha && (x.ts || 0) >= (m.ts || 0)) ? x : m), historial[0]);
+    const patch = { historial, estado, siguiente_paso: $('g-sig').value.trim(), proxima_fecha: CIERRA(estado) ? '' : $('g-prox').value, fecha_gestion: latest.fecha, ultima_gestion: latest.texto };
+    if (estado === 'No aceptó' && $('g-motivo').value.trim()) patch.motivo = $('g-motivo').value.trim();
+    if (estado === 'Archivado') { patch.estado_previo = c.estado; patch.fecha_archivo = fecha; }
+    $('g-save').disabled = true;
+    try {
+      await db.collection('casos').doc(c.id).update(patch);
+      $('g-texto').value = '';
+      msg.className = 'msg ok'; msg.textContent = 'Gestión guardada.'; toast(`Gestión guardada en ${c.id}`); autoSync({ ...c, ...patch });
+    } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
+    $('g-save').disabled = false;
+  });
+
+  // ---------- Nuevo / editar ----------
+  const FIELDS = { 'c-id': 'id', 'c-fecha': 'fecha', 'c-cliente': 'cliente', 'c-tipo': 'tipo', 'c-estado': 'estado', 'c-origen': 'origen', 'c-nac': 'nacionalidad', 'c-servicio': 'servicio', 'c-resumen': 'resumen', 'c-hon': 'honorarios', 'c-sig': 'siguiente_paso', 'c-int': 'pendiente_interno', 'c-prio': 'prioridad', 'c-prox': 'proxima_fecha', 'c-monto': 'monto', 'c-motivo': 'motivo' };
+  let dirty = false;
+  function fillCaso() {
+    const id = $('c-pick').value;
+    const c = id === '__new' ? null : byId(id);
+    Object.entries(FIELDS).forEach(([fid, k]) => { const v = c ? c[k] : ''; $(fid).value = v == null ? '' : v; });
+    if (!c) { $('c-fecha').value = today(); $('c-estado').value = 'Por completar'; $('c-origen').value = 'Salvadoreño'; $('c-prio').value = 'Media'; $('c-prox').value = addDays(today(), 3); }
+    else if (!c.prioridad) $('c-prio').value = 'Media';
+    $('c-id').readOnly = !!c;
+    $('c-del').hidden = !c; $('c-confirm').hidden = true; $('c-msg').textContent = '';
+    dirty = false; syncMotivo();
+  }
+  $('c-form').addEventListener('input', () => { dirty = true; });
+  $('c-pick').addEventListener('change', fillCaso);
+  function syncMotivo() { $('g-motivo-wrap').hidden = $('g-estado').value !== 'No aceptó'; $('c-motivo-wrap').hidden = $('c-estado').value !== 'No aceptó' && !$('c-motivo').value; }
+  $('g-estado').addEventListener('change', () => { if (CIERRA($('g-estado').value)) $('g-prox').value = ''; syncMotivo(); });
+  $('c-estado').addEventListener('change', syncMotivo);
+  $('c-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const msg = $('c-msg'); msg.className = 'msg';
+    const isNew = $('c-pick').value === '__new';
+    const id = $('c-id').value.trim().replace(/\s+/g, '-').replace(/[^A-Za-z0-9_.~:@+-]/g, '');
+    if (!id) { msg.className = 'msg err'; msg.textContent = 'Escriba el número de propuesta (letras, números y guiones).'; return; }
+    if (!$('c-cliente').value.trim()) { msg.className = 'msg err'; msg.textContent = 'Escriba el nombre del cliente.'; return; }
+    if (isNew && byId(id)) { msg.className = 'msg err'; msg.textContent = `Ya existe un caso ${id}. Elíjalo en la lista para editarlo.`; return; }
+    const data = {};
+    Object.entries(FIELDS).forEach(([fid, k]) => { data[k] = $(fid).value.trim(); });
+    data.monto = data.monto === '' ? 0 : Math.max(0, Number(data.monto) || 0);
+    data.id = id;
+    if (!isNew) { const prev = byId(id); if (prev && data.estado === 'Archivado' && prev.estado !== 'Archivado') { data.estado_previo = prev.estado; data.fecha_archivo = today(); } }
+    $('c-save').disabled = true;
+    try {
+      if (isNew) {
+        data.historial = [{ fecha: data.fecha || today(), texto: 'Caso registrado en el tablero.', estado: data.estado, ts: Date.now() }];
+        data.fecha_gestion = data.historial[0].fecha; data.ultima_gestion = data.historial[0].texto;
+        await db.collection('casos').doc(id).set(data);
+      } else {
+        const prev = byId(id);
+        delete data.id;
+        if (prev && prev.estado !== data.estado) {
+          data.historial = (Array.isArray(prev.historial) ? prev.historial.slice() : []).concat([{ fecha: today(), texto: `Estado cambiado a «${data.estado}».`, estado: data.estado, ts: Date.now() }]).slice(-80);
+          data.fecha_gestion = today(); data.ultima_gestion = `Estado cambiado a «${data.estado}».`;
+        }
+        await db.collection('casos').doc(id).update(data);
+        if (prev) autoSync({ ...prev, ...data, id });
+      }
+      pendingPick = id; dirty = false; syncMotivo();
+      msg.className = 'msg ok'; msg.textContent = isNew ? 'Caso creado.' : 'Cambios guardados.'; toast(isNew ? `Caso ${id} creado` : `Cambios guardados en ${id}`);
+    } catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
+    $('c-save').disabled = false;
+  });
+  let pendingPick = null;
+  $('c-del').addEventListener('click', () => { $('c-confirm').hidden = false; });
+  $('c-del-no').addEventListener('click', () => { $('c-confirm').hidden = true; });
+  $('c-del-yes').addEventListener('click', async () => {
+    const id = $('c-pick').value; const msg = $('c-msg');
+    try { const pc = byId(id); if (pc && pc.gcal_id && gcalAuto()) await calDelete(pc, true); await db.collection('casos').doc(id).delete(); $('c-pick').value = '__new'; fillCaso(); msg.className = 'msg ok'; msg.textContent = `Caso ${id} eliminado.`; toast(`Caso ${id} eliminado`); }
+    catch (e) { msg.className = 'msg err'; msg.textContent = errText(e); }
+  });
+
+  // ---------- Archivo ----------
+  async function archivar(c) {
+    const fecha = today();
+    const historial = (Array.isArray(c.historial) ? c.historial.slice() : []).concat([{ fecha, texto: 'Caso archivado.', estado: 'Archivado', ts: Date.now() }]).slice(-80);
+    try { await db.collection('casos').doc(c.id).update({ estado: 'Archivado', estado_previo: c.estado, fecha_archivo: fecha, proxima_fecha: '', historial, fecha_gestion: fecha, ultima_gestion: 'Caso archivado.' }); toast(`${c.id} archivado`); autoSync({ ...c, estado: 'Archivado', proxima_fecha: '' }); }
+    catch (e) { toast(errText(e)); }
+  }
+  async function restaurar(c) {
+    const estado = c.estado_previo && c.estado_previo !== 'Archivado' && ESTADOS.some((e) => e.k === c.estado_previo) ? c.estado_previo : 'Pendiente de respuesta';
+    const fecha = today();
+    const historial = (Array.isArray(c.historial) ? c.historial.slice() : []).concat([{ fecha, texto: `Caso restaurado del archivo como «${estado}».`, estado, ts: Date.now() }]).slice(-80);
+    const patch = { estado, historial, fecha_gestion: fecha, ultima_gestion: `Caso restaurado del archivo como «${estado}».` };
+    if (ABIERTO({ estado })) patch.proxima_fecha = addDays(fecha, 3);
+    try { await db.collection('casos').doc(c.id).update(patch); toast(`${c.id} restaurado`); autoSync({ ...c, ...patch }); }
+    catch (e) { toast(errText(e)); }
+  }
+  function renderArchivo(anim) {
+    if (current !== 'archivo') return;
+    const q = ($('a-q').value || '').trim().toLowerCase();
+    const rows = archivados.filter((c) => !q || [c.id, c.cliente, c.servicio, c.motivo].join(' ').toLowerCase().includes(q))
+      .sort((a, b) => (b.fecha_archivo || '').localeCompare(a.fecha_archivo || ''));
+    const box = $('archivo');
+    if (!rows.length) { box.replaceChildren(el('div', 'empty', archivados.length ? 'Ningún caso archivado coincide con la búsqueda.' : 'No hay casos archivados. Use «Archivar» en una ficha del panel.')); return; }
+    const wrap = el('div', anim ? 'anim' : '');
+    rows.forEach((c, i) => {
+      const it = el('div', 'arch-item'); it.style.setProperty('--i', Math.min(i, 12));
+      const m = el('div'); m.style.minWidth = '0';
+      m.append(el('div', 'cid', `${c.id} · archivado ${fmt(c.fecha_archivo || c.fecha_gestion)}`), el('div', 'who', c.cliente || 'Sin nombre'), el('div', 'meta', [c.servicio, c.estado_previo ? 'Estado anterior: ' + c.estado_previo : '', Number(c.monto) > 0 ? money(c.monto) : ''].filter(Boolean).join(' · ')));
+      if (c.motivo) m.append(el('div', 'motivo', 'Motivo: ' + c.motivo));
+      const ac = el('div', 'ag-act');
+      if (canWrite && db) {
+        const r = el('button', 'btn small', 'Restaurar'); r.type = 'button'; r.addEventListener('click', () => restaurar(c));
+        const d = el('button', 'btn danger small', 'Eliminar'); d.type = 'button';
+        const conf = el('span', 'confirm'); conf.hidden = true;
+        const yes = el('button', 'btn danger small', 'Sí, eliminar'); yes.type = 'button';
+        const no = el('button', 'btn ghost small', 'Cancelar'); no.type = 'button';
+        conf.append('¿Eliminar definitivamente?', yes, no);
+        d.addEventListener('click', () => { conf.hidden = false; d.hidden = true; r.hidden = true; });
+        no.addEventListener('click', () => { conf.hidden = true; d.hidden = false; r.hidden = false; });
+        yes.addEventListener('click', async () => { try { if (c.gcal_id && gcalAuto()) await calDelete(c, true); await db.collection('casos').doc(c.id).delete(); toast(`${c.id} eliminado`); } catch (e) { toast(errText(e)); } });
+        ac.append(r, d, conf);
+      }
+      it.append(m, ac); wrap.append(it);
+    });
+    box.replaceChildren(wrap);
+  }
+  $('a-q').addEventListener('input', () => renderArchivo(false));
+
+  // ---------- Exportar ----------
+  $('export').addEventListener('click', async () => {
+    const cols = ['id', 'fecha', 'cliente', 'tipo', 'servicio', 'origen', 'nacionalidad', 'estado', 'prioridad', 'monto', 'honorarios', 'fecha_gestion', 'ultima_gestion', 'siguiente_paso', 'proxima_fecha', 'pendiente_interno', 'motivo', 'estado_previo', 'fecha_archivo', 'resumen'];
+    const esc = (v) => { const s = v == null ? '' : String(v); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const csv = '﻿' + [cols.join(','), ...todos.map((c) => cols.map((k) => esc(c[k])).join(','))].join('\n');
+    try { await dl.save({ filename: `seguimiento_casos_${today()}.csv`, data: csv }); }
+    catch (e) { toast('No se descargó el archivo.'); }
+  });
+
+  function errText(e) {
+    const code = e && e.code;
+    if (code === 'invalid_argument') { setReadOnly(); return 'No tiene permiso para modificar este tablero.'; }
+    if (code === 'quota_exceeded') return 'El tablero alcanzó su límite de almacenamiento.';
+    return 'No se pudo guardar. Revise su conexión e intente de nuevo.';
+  }
+  function setReadOnly() {
+    canWrite = false;
+    $('tab-gestion').hidden = true; $('tab-caso').hidden = true;
+    if (current === 'gestion' || current === 'caso') show('panel');
+    renderAll();
+  }
+
+  function renderAll() {
+    renderHeader(); renderTiles(); renderSide();
+    if (current === 'panel') renderList();
+    if (current === 'agenda') renderAgenda(false);
+    if (current === 'archivo') renderArchivo(false);
+    if (typeof calStatus === 'function' && mcp && !$('gcal-s').classList.contains('err')) calStatus();
+    firstPaint = false;
+  }
+  function refreshAll() {
+    caseOptions($('g-caso'), false);
+    caseOptions($('c-pick'), true);
+    if (pendingPick && byId(pendingPick)) { $('c-pick').value = pendingPick; pendingPick = null; $('c-id').readOnly = true; $('c-del').hidden = false; }
+    renderHist(byId($('g-caso').value));
+    if (!dirty && current !== 'caso') fillCaso();
+    renderAll();
+  }
+
+  // ---------- Inicio ----------
+  let start = location.hash.slice(1);
+  if (!TABS.includes(start)) { try { start = localStorage.getItem('lb-tab') || 'panel'; } catch (e) { start = 'panel'; } }
+  show(start);
+  renderAll(); fillCaso();
+  (async () => {
+    db = await claude.use('db');
+    if (!db) {
+      $('sync-t').textContent = 'Sin conexión';
+      const n = $('notice'); n.hidden = false; n.textContent = 'Este tablero necesita iniciar sesión en Claude para leer y guardar los casos.';
+      $('take').textContent = 'No se pudieron cargar los casos.';
+      setReadOnly();
+      return;
+    }
+    if (MODO_DEMO) { const n = $('notice'); n.hidden = false; n.textContent = 'Modo demostración: todos los casos son ficticios y los cambios se pierden al recargar. Google Calendar está desactivado.'; }
+    const user = await claude.use('user');
+    if (user) { const w = await user.can('data.write'); if (w === false) setReadOnly(); }
+    let firstSnap = true;
+    db.collection('casos').onSnapshot((snap) => {
+      todos = snap.docs.map((d) => { const x = Object.assign({ id: d.id }, d.data()); if (x.estado === 'Cerrado') x.estado = 'No aceptó'; return x; });
+      casos = todos.filter((c) => c.estado !== 'Archivado');
+      archivados = todos.filter((c) => c.estado === 'Archivado');
+      $('sync').classList.add('live');
+      $('sync-t').textContent = 'En vivo · ' + new Date().toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit' });
+      if (firstSnap) { animateList = true; firstPaint = true; firstSnap = false; if (!$('g-caso').value) fillGestion(); }
+      refreshAll(); dataReady = true;
+      if (current === 'gestion' && !$('g-texto').value && !$('g-caso').dataset.init) { fillGestion(); $('g-caso').dataset.init = '1'; }
+    }, () => { $('sync').classList.remove('live'); $('sync-t').textContent = 'Sin conexión con los datos'; });
+  })();
+  (async () => { dl = await claude.use('downloads'); if (dl) $('export').hidden = false; })();
+
+  // ---------- Google Calendar ----------
+  const CAL = 'Google Calendar';
+  $('gcal-day').textContent = String(new Date().getDate());
+  const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+  $('gcal-auto').checked = LS('lb-gcal-auto') !== '0';
+  $('gcal-hora').value = LS('lb-gcal-hora') || '09:00';
+  $('gcal-auto').addEventListener('change', (e) => { LS('lb-gcal-auto', e.target.checked ? '1' : '0'); calStatus(); });
+  $('gcal-hora').addEventListener('change', (e) => { if (/^\d\d:\d\d$/.test(e.target.value)) LS('lb-gcal-hora', e.target.value); });
+  function gcalAuto() { return !!mcp && canWrite && !!db && calState !== 'off' && $('gcal-auto').checked; }
+  function calStatus(text, cls) {
+    const n = $('gcal-s');
+    if (text) { n.textContent = text; n.className = 'gcal-s' + (cls ? ' ' + cls : ''); return; }
+    if (!mcp) { n.textContent = 'No disponible en esta vista.'; n.className = 'gcal-s'; return; }
+    const linked = casos.filter((c) => c.gcal_id && ABIERTO(c)).length;
+    const pend = casos.filter((c) => needsSync(c)).length;
+    n.className = 'gcal-s';
+    n.textContent = `${linked} ${linked === 1 ? 'seguimiento' : 'seguimientos'} en su calendario` + (pend ? ` · ${pend} por sincronizar` : ' · todo al día') + ($('gcal-auto').checked ? ' · sincronización automática' : '');
+  }
+  function calErr(e) {
+    const code = e && e.code;
+    if (code === 'needs_reauth') return 'Reconecte Google Calendar en claude.ai → Configuración → Conectores.';
+    if (code === 'server_not_connected' || code === 'server_not_found') return 'Agregue Google Calendar en claude.ai → Configuración → Conectores.';
+    if (code === 'selection_required') return 'Elija qué cuenta de Google Calendar usar en el aviso de Claude.';
+    if (code === 'not_in_manifest' || code === 'not_granted' || code === 'consent_required') return 'No dio permiso a este tablero para usar Google Calendar. Puede activarlo en los permisos de la página.';
+    if (code === 'blocked_by_policy' || code === 'approval_required') return 'Su organización no permite este uso de Google Calendar.';
+    if (code === 'tool_error') return 'Google Calendar rechazó el cambio: ' + (e.message || 'sin detalle');
+    if (code === 'server_unavailable' || code === 'rate_limited') return 'Google Calendar no responde ahora. Intente de nuevo en un momento.';
+    return 'No se pudo conectar con Google Calendar.';
+  }
+  const pad = (n) => String(n).padStart(2, '0');
+  function horario(fecha) {
+    const [h, m] = ($('gcal-hora').value || '09:00').split(':').map(Number);
+    const end = new Date(2000, 0, 1, h, m + 30);
+    return { startTime: `${fecha}T${pad(h)}:${pad(m)}:00`, endTime: `${fecha}T${pad(end.getHours())}:${pad(end.getMinutes())}:00` };
+  }
+  function evento(c) {
+    const lines = [
+      `Caso: ${c.id} · ${c.estado || ''}`,
+      c.servicio ? `Servicio: ${c.servicio}` : '',
+      c.siguiente_paso ? `Siguiente paso: ${c.siguiente_paso}` : '',
+      c.ultima_gestion ? `Última gestión (${fmt(c.fecha_gestion)}): ${c.ultima_gestion}` : '',
+      Number(c.monto) > 0 ? `Honorarios base: ${money(c.monto)}` : '',
+      c.pendiente_interno ? `Pendiente interno: ${c.pendiente_interno}` : '',
+      '', 'Creado desde Seguimiento de Casos · Despacho Modelo',
+    ].filter((x, i, a) => x !== '' || i === a.length - 2);
+    return { summary: `Seguimiento · ${c.cliente || c.id} (${c.id})`, description: lines.join('\n'), ...horario(c.proxima_fecha) };
+  }
+  const wants = (c) => ABIERTO(c) && !!c.proxima_fecha;
+  const needsSync = (c) => wants(c) ? (!c.gcal_id || c.gcal_fecha !== c.proxima_fecha) : !!c.gcal_id;
+  const evId = (p) => p && (p.id || (p.event && p.event.id));
+  const evLink = (p) => p && (p.htmlLink || (p.event && p.event.htmlLink)) || '';
+
+  async function calCreate(c) {
+    const r = await mcp.callTool(CAL, 'create_event', { ...evento(c), useDefaultReminders: true });
+    const id = evId(r.payload);
+    if (!id) throw { code: 'tool_error', message: 'Calendar no devolvió el identificador del evento.' };
+    await db.collection('casos').doc(c.id).update({ gcal_id: id, gcal_link: evLink(r.payload), gcal_fecha: c.proxima_fecha });
+  }
+  async function calUpdate(c) {
+    try {
+      const r = await mcp.callTool(CAL, 'update_event', { eventId: c.gcal_id, ...evento(c) });
+      await db.collection('casos').doc(c.id).update({ gcal_fecha: c.proxima_fecha, gcal_link: evLink(r.payload) || c.gcal_link || '' });
+    } catch (e) {
+      if (e && e.code === 'tool_error') return calCreate(c); // el evento ya no existe en Calendar: se crea de nuevo
+      throw e;
+    }
+  }
+  async function calDelete(c, docGoing) {
+    try { await mcp.callTool(CAL, 'delete_event', { eventId: c.gcal_id }); }
+    catch (e) { if (!(e && e.code === 'tool_error')) throw e; }
+    if (!docGoing) await db.collection('casos').doc(c.id).update({ gcal_id: '', gcal_link: '', gcal_fecha: '' });
+  }
+  async function syncCase(c) {
+    if (!mcp || calBusy.has(c.id)) return;
+    calBusy.add(c.id); if (current === 'agenda') renderAgenda(false);
+    try {
+      if (wants(c)) { if (!c.gcal_id) await calCreate(c); else await calUpdate(c); }
+      else if (c.gcal_id) await calDelete(c, false);
+      calState = 'ok';
+    } finally { calBusy.delete(c.id); if (current === 'agenda') renderAgenda(false); }
+  }
+  async function autoSync(c) {
+    if (!gcalAuto() || !needsSync(c) && !(wants(c) && c.gcal_id)) return;
+    try { await syncCase(c); calStatus(); }
+    catch (e) { calStatus(calErr(e), 'err'); }
+  }
+  function calControl(c) {
+    if (calBusy.has(c.id)) { const s = el('span', 'cal-chip'); s.append(el('span', 'spin'), 'Calendar…'); return s; }
+    if (c.gcal_id && c.gcal_fecha === c.proxima_fecha) {
+      const a = el('a', 'cal-chip', '✓ En Calendar'); a.href = c.gcal_link || 'https://calendar.google.com/calendar/r/day/' + c.proxima_fecha.replace(/-/g, '/'); a.target = '_blank'; a.rel = 'noopener'; a.title = 'Abrir en Google Calendar';
+      return a;
+    }
+    if (!mcp || !canWrite || !db) return el('span');
+    const b = el('button', 'chipbtn', c.gcal_id ? 'Actualizar en Calendar' : '+ Calendar'); b.type = 'button';
+    if (c.gcal_id) b.classList.add('stale');
+    b.addEventListener('click', async () => {
+      try { await syncCase(c); toast(`${c.cliente || c.id}: agendado en Google Calendar`); calStatus(); }
+      catch (e) { calStatus(calErr(e), 'err'); toast(calErr(e)); }
+    });
+    return b;
+  }
+  $('gcal-sync').addEventListener('click', async () => {
+    if (!mcp) return;
+    const lista = todos.filter(needsSync);
+    if (!lista.length) { calStatus(); toast('La agenda ya está al día en Google Calendar'); return; }
+    const btn = $('gcal-sync'); btn.disabled = true;
+    let ok = 0, fail = null;
+    for (const c of lista) {
+      calStatus(`Sincronizando ${ok + 1} de ${lista.length}…`);
+      try { await syncCase(c); ok++; }
+      catch (e) { fail = e; if (['needs_reauth', 'server_not_connected', 'not_in_manifest', 'not_granted', 'blocked_by_policy', 'selection_required', 'consent_required', 'approval_required'].includes(e && e.code)) break; }
+    }
+    btn.disabled = false;
+    if (fail) { calStatus(calErr(fail), 'err'); toast(`${ok} de ${lista.length} sincronizados`); }
+    else { calStatus(); toast(`${ok} ${ok === 1 ? 'seguimiento sincronizado' : 'seguimientos sincronizados'} con Google Calendar`); }
+  });
+  (async () => {
+    mcp = await claude.use('mcp');
+    if (!mcp) { calState = 'off'; $('gcal-sync').disabled = true; $('gcal-auto').disabled = true; calStatus(MODO_DEMO ? 'Desactivado en el modo demostración.' : 'No disponible en esta vista: abra el tablero en claude.ai con Google Calendar conectado.'); return; }
+    try {
+      const lt = await mcp.listTools(CAL);
+      const sv = (lt.servers || []).find((x) => x.server === CAL);
+      if (!sv) calStatus('Agregue Google Calendar en claude.ai → Configuración → Conectores.', 'err');
+      else if (sv.authStatus === 'needs_reauth') calStatus('Reconecte Google Calendar en claude.ai → Configuración → Conectores.', 'err');
+      else calStatus();
+    } catch (e) { calStatus(calErr(e), 'err'); }
+    if (current === 'agenda') renderAgenda(false);
+  })();
+})();
+</script>
+
+</body></html>
